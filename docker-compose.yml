@@ -1,0 +1,48 @@
+version: "3.8"
+services:
+  mongo:
+    image: mongo:6.0
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    ports:
+      - "6379:6379"
+
+  incident_service:
+    build: ./incident_service
+    depends_on:
+      - mongo
+      - redis
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - REDIS_URI=redis://redis:6379/0
+      - DAPR_PUBSUB_URL=http://localhost:3500/v1.0/publish/pubsub
+    ports:
+      - "8000:8000"
+
+  notification_service:
+    build: ./notification_service
+    depends_on:
+      - mongo
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    ports:
+      - "8100:8100"
+
+  workflow_service:
+    build: ./workflow_service
+    depends_on:
+      - incident_service
+    environment:
+      - INCIDENT_SERVICE_URL=http://incident_service:8000
+    ports:
+      - "8200:8200"
+
+volumes:
+  mongo_data:
