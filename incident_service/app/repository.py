@@ -4,7 +4,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from typing import List, Optional
 from datetime import datetime
 import asyncio
-import aioredis
+import redis.asyncio as redis
 from .models import IncidentDB, TimelineItem, Comment
 from bson.objectid import ObjectId
 import uuid
@@ -21,7 +21,9 @@ class Repo:
 
     async def init_redis(self):
         if not self.redis:
-            self.redis = await aioredis.from_url(REDIS_URI, encoding="utf-8", decode_responses=True)
+            self.redis = redis.from_url(
+                REDIS_URI, encoding="utf-8", decode_responses=True
+            )
 
     async def create_indexes(self):
         await self.col.create_index("organization_id")
